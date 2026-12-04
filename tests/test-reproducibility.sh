@@ -29,7 +29,6 @@ hash_build() {
     sha256sum -- "${tarballs[0]}" build/rootfs.ext4 build/disk.img
 }
 
-cp -R -- "$project_dir/boot" "$test_dir/boot"
 cd -- "$test_dir"
 
 printf '\nFirst clean build\n'

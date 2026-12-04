@@ -2,6 +2,8 @@
 
 set -eu
 
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
 suite=resolute
 distro=ubuntu
 arch=amd64
@@ -17,7 +19,7 @@ root_uuid=4e3a9cc6-cbe4-4dcb-ae45-34741e3d6412
 esp_partuuid=730c9041-56fd-4a2d-b7ba-5b63fe5d6e0a
 
 echo "Building workbench.."
-podman build -t localhost/ubuntu-builder:latest .
+podman build -t localhost/ubuntu-builder:latest -f "$project_dir/Containerfile" "$project_dir"
 
 mkdir -p build/apt-cache
 staging_dir=$(mktemp -d build/.disk-build.XXXXXXXX)
@@ -27,7 +29,7 @@ staging_path=${staging_dir#build/}
 BUILDER=(
   podman run --rm --name build-ubuntu
   -v "$PWD/build:/work:Z"
-  -v "$PWD/boot:/boot-hooks:ro,Z"
+  -v "$project_dir/boot:/boot-hooks:ro,Z"
   -w /work
   --env "SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}"
   --env "E2FSPROGS_FAKE_TIME=${SOURCE_DATE_EPOCH}"
