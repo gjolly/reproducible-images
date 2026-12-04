@@ -2,7 +2,16 @@
 set -euo pipefail
 shopt -s nullglob
 
-project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if (( $# > 1 )); then
+    printf 'Usage: %s [second-disk-output]\n' "$0" >&2
+    exit 2
+fi
+disk_output=
+if (( $# == 1 )); then
+    disk_output=$(realpath -m -- "$1")
+fi
+
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 test_dir=$(mktemp -d)
 
 remove_tree() {
@@ -34,6 +43,9 @@ printf '\nSecond clean build\n'
 "$project_dir/build.sh"
 hash_build > second.sha256
 cat second.sha256
+if [[ -n $disk_output ]]; then
+    mv -T -- build/disk.img "$disk_output"
+fi
 
 printf '\nComparing SHA-256 hashes\n'
 if diff -u first.sha256 second.sha256; then

@@ -1,0 +1,43 @@
+name: Image tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build the builder image
+        run: podman build -t localhost/ubuntu-builder:latest .
+
+      - name: Compare two clean builds
+        id: reproducibility
+        run: |
+          status=0
+          ./tests/test-reproducibility.sh "$RUNNER_TEMP/second-disk.img" || status=$?
+          if [[ -s "$RUNNER_TEMP/second-disk.img" ]]; then
+            echo 'disk-ready=true' >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+      - name: Boot the second disk with OVMF
+        if: ${{ !cancelled() && steps.reproducibility.outputs.disk-ready == 'true' }}
+        run: |
+          if [[ ! -c /dev/kvm ]]; then
+            echo '::error::The runner does not expose /dev/kvm.'
+            exit 1
+          fi
+          sudo chown "$(id -u)" /dev/kvm
+          ./tests/test-ovmf.sh "$RUNNER_TEMP/second-disk.img"

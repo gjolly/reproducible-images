@@ -6,7 +6,8 @@ root_uuid=$2
 esp_partuuid=$3
 
 mkdir -p "$root/etc/kernel" "$root/boot/efi"
-printf 'root=UUID=%s rootfstype=ext4 rw\n' "$root_uuid" > "$root/etc/kernel/cmdline"
+printf 'root=UUID=%s rootfstype=ext4 rw console=tty0 console=ttyS0,115200n8\n' \
+    "$root_uuid" > "$root/etc/kernel/cmdline"
 printf 'UUID=%s / ext4 defaults 0 1\nPARTUUID=%s /boot/efi vfat umask=0077 0 0\n' \
     "$root_uuid" "$esp_partuuid" > "$root/etc/fstab"
 

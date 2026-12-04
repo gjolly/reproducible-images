@@ -1,0 +1,8 @@
+FROM docker.io/library/ubuntu:26.04
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf-generic \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY run-ovmf.sh /usr/local/bin/run-ovmf.sh
+ENTRYPOINT ["/bin/bash", "/usr/local/bin/run-ovmf.sh"]
