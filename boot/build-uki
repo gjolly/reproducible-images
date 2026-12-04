@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+root=$1
+root_uuid=$2
+esp_partuuid=$3
+
+mkdir -p "$root/etc/kernel" "$root/boot/efi"
+printf 'root=UUID=%s rootfstype=ext4 rw\n' "$root_uuid" > "$root/etc/kernel/cmdline"
+printf 'UUID=%s / ext4 defaults 0 1\nPARTUUID=%s /boot/efi vfat umask=0077 0 0\n' \
+    "$root_uuid" "$esp_partuuid" > "$root/etc/fstab"
+
+set -- "$root"/boot/vmlinuz-*
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+    echo 'Expected exactly one installed kernel in /boot' >&2
+    exit 1
+fi
+kernel=${1#"$root"}
+version=${kernel#/boot/vmlinuz-}
+initrd=/boot/initrd.img-$version
+
+rm -f -- "$root/etc/machine-id" "$root/var/lib/dbus/machine-id"
+chroot "$root" dracut --force "$initrd" "$version"
+chroot "$root" ukify build \
+    --linux="$kernel" --initrd="$initrd" --uname="$version" \
+    --cmdline=@/etc/kernel/cmdline --output=/tmp/BOOTX64.EFI

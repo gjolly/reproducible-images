@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+exec </dev/null >&2
+
+version=$1
+kernel=${2:-/boot/vmlinuz-$version}
+initrd=/boot/initrd.img-$version
+esp=/boot/efi
+dest=$esp/EFI/BOOT
+
+if ! mountpoint -q "$esp"; then
+    echo "zz-ukify: ESP is not mounted at $esp"
+    exit 1
+fi
+
+mkdir -p "$dest"
+tmp=$(mktemp -d "$dest/.uki.XXXXXXXX")
+trap 'rm -f -- "$tmp/uki.efi"; rmdir -- "$tmp"' EXIT
+
+ukify build \
+    --linux="$kernel" \
+    --initrd="$initrd" \
+    --uname="$version" \
+    --cmdline=@/etc/kernel/cmdline \
+    --output="$tmp/uki.efi"
+
+mv -fT -- "$tmp/uki.efi" "$dest/BOOTX64.EFI"
